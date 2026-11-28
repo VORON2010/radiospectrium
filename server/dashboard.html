@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLACK BOX server</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0b0d12;--panel:#141821;--panel2:#1c212c;--line:#262c39;--dim:#7b8496;--text:#c7ccd6;--hi:#eceef2;
+--ok:#5cc480;--warn:#e25640;--amber:#e0ac46;--wifi:#48b6ce;--ble:#b270de;--sub:#e6825f;--gps:#78c8dc;--sig:#5cc480}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:500}
+header b{color:var(--hi);letter-spacing:.08em}select,input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:7px;font:inherit}
+header select{margin-left:auto;max-width:50%}
+nav{display:flex;gap:2px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line);padding:0 8px;position:sticky;top:49px;z-index:500}
+nav button{background:none;border:0;color:var(--dim);padding:9px 10px;font:inherit;white-space:nowrap;border-bottom:2px solid transparent}
+nav button.on{color:var(--hi);border-color:var(--ok)}
+main{padding:12px;max-width:1000px;margin:0 auto}.sec{display:none}.sec.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:12px;color:var(--dim);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+canvas{width:100%;display:block;background:#07090d;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--dim);font-weight:500;text-align:left;padding:4px 6px}
+td{padding:4px 6px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kv{background:var(--panel2);border-radius:4px;padding:8px}.kv small{color:var(--dim);display:block;font-size:11px}.kv span{color:var(--hi);font-size:18px}
+.tag{display:inline-block;padding:0 6px;border-radius:3px;background:var(--panel2);color:var(--dim);font-size:11px;margin-right:4px}
+.tag.w{background:#3a1612;color:#ffb4a6}.tag.a{background:#33280f;color:#f0c870}
+.ev{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px;align-items:baseline}.ev time{color:var(--dim);width:62px;flex:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chips button{background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:12px;padding:3px 10px;font:inherit;font-size:12px}
+.chips button.on{color:var(--hi);border-color:var(--ok)}.muted{color:var(--dim);font-size:12px}
+.btn{display:inline-block;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:8px 12px;text-decoration:none;font:inherit}
+#map{height:62vh;border-radius:6px}.alert{background:#3a1612;color:#ffb4a6;border:1px solid #6a2a20;border-radius:6px;padding:8px 10px;margin-bottom:10px;display:none}
+</style></head><body>
+<header><b>BLACK BOX</b><span class="muted" id="st"></span><select id="dev" onchange="pick()"></select></header>
+<nav id="nav"></nav>
+<main>
+<div class="alert" id="al"></div>
+<section class="sec" id="s-live">
+ <div class="card"><h3>Now on the device</h3><div class="grid" id="lsum"></div></div>
+ <div class="card"><h3>2400–2525 MHz</h3><canvas id="cs" height="170"></canvas><canvas id="cw" height="120" style="margin-top:6px"></canvas><div id="sigs" class="muted" style="margin-top:6px"></div></div>
+ <div class="card"><h3>Sub-GHz</h3><canvas id="cu" height="120"></canvas><div class="muted" id="subst"></div></div>
+</section>
+<section class="sec" id="s-feed">
+ <div class="card"><div class="chips" id="chips"></div><input id="q" placeholder="search: name, MAC, frequency" style="width:100%" oninput="clearTimeout(window.qt);window.qt=setTimeout(loadFeed,300)">
+ <div id="feed" style="margin-top:8px"></div><button class="btn" style="margin-top:8px" onclick="loadFeed(true)">Older</button></div>
+</section>
+<section class="sec" id="s-wifi"><div class="card"><h3>All networks seen</h3><div class="row"><a class="btn" id="wig" href="/export/wigle.csv">WiGLE CSV</a></div>
+ <table style="margin-top:8px"><thead><tr><th>SSID</th><th>CH</th><th>best dBm</th><th>SEC</th><th>Vendor</th><th>BSSID</th><th>seen</th></tr></thead><tbody id="wt"></tbody></table></div></section>
+<section class="sec" id="s-ble"><div class="card"><h3>All BLE devices seen</h3>
+ <table><thead><tr><th>Name</th><th>Vendor</th><th>Type</th><th>best dBm</th><th>Address</th><th>seen</th></tr></thead><tbody id="bt"></tbody></table></div></section>
+<section class="sec" id="s-sub"><div class="card"><h3>Captured bursts</h3><div id="bursts" class="muted">nothing yet</div></div></section>
+<section class="sec" id="s-map"><div class="card"><div id="map"></div><p class="muted">Points come from records that had a GPS fix.</p></div></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const TABS=[['live','Live'],['feed','Journal'],['wifi','Wi-Fi'],['ble','BLE'],['sub','Sub-GHz'],['map','Map']];
+const KC={wifi:'var(--wifi)',ble:'var(--ble)',alert:'var(--warn)',sig:'var(--sig)',sub:'var(--sub)',gps:'var(--gps)',sys:'var(--dim)',spec:'var(--dim)',pkt:'var(--amber)'};
+let tab=localStorage.bbsTab||'live',dev='',kind='all',feed=[],wf=[],map=null,layer=null;
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function kv(k,v){return `<div class="kv"><small>${k}</small><span>${v}</span></div>`}
+function ago(t){const s=Math.max(0,Math.round(Date.now()/1000-t));return s<60?s+'s':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'}
+function hex(s){const a=new Uint8Array(s.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(s.substr(i*2,2),16);return a}
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;if(c.width!=Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(c.getAttribute('height')*d);c.style.height=c.getAttribute('height')+'px'}return [c.getContext('2d'),c.width,c.height,d]}
+function heat(v){const st=[[0,4,6,16],[.12,16,22,84],[.3,22,92,156],[.48,30,168,150],[.64,120,200,76],[.78,230,194,56],[.9,236,124,40],[1,222,48,42]];let k=0;while(k<6&&v>st[k+1][0])k++;const a=st[k],b=st[k+1],f=Math.min(1,Math.max(0,(v-a[0])/(b[0]-a[0])));return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f]}
+function q(p){const u=new URLSearchParams(p);if(dev)u.set('device',dev);return '?'+u}
+function nav(){$('nav').innerHTML=TABS.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="show('${t[0]}')">${t[1]}</button>`).join('');document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id=='s-'+tab))}
+function show(t){tab=t;try{localStorage.bbsTab=t}catch(e){}nav();refresh()}
+function pick(){dev=$('dev').value;wf=[];$('wig').href='/export/wigle.csv'+q({});refresh()}
+
+async function devices(){const d=await (await fetch('/api/devices')).json();const sel=$('dev'),cur=sel.value;
+ sel.innerHTML='<option value="">all devices</option>'+d.map(x=>`<option value="${esc(x.name)}">${esc(x.name)} ${x.liveAge!=null&&x.liveAge<20?'● live':''}</option>`).join('');sel.value=cur;
+ $('st').textContent=d.length?d.length+' device'+(d.length>1?'s':''):'waiting for a device'}
+
+function drawSpec(S){const [g,W,H,d]=fit($('cs'));const L=hex(S.spec),P=hex(S.peak),n=L.length,x0=28*d,w=(W-x0-4*d)/n,h=H-24*d;g.fillStyle='#07090d';g.fillRect(0,0,W,H);
+ g.fillStyle='#262c39';for(let i=0;i<=4;i++)g.fillRect(x0,4*d+h*i/4,W-x0,1);
+ for(let i=0;i<n;i++){const v=L[i]/255;const c=heat(.27+v*.73);g.fillStyle=`rgb(${c})`;g.fillRect(x0+i*w,4*d+h*(1-v),Math.max(1,w-.5),h*v+.5)}
+ g.strokeStyle='#d6dae2';g.lineWidth=d;g.beginPath();for(let i=0;i<n;i++){const y=4*d+h*(1-P[i]/255);i?g.lineTo(x0+i*w,y):g.moveTo(x0,y)}g.stroke();
+ g.fillStyle='#7b8496';g.font=10*d+'px system-ui';g.textAlign='center';for(let m=0;m<=120;m+=20)g.fillText(2400+m,x0+m*w,H-4*d);
+ wf.unshift(L);if(wf.length>120)wf.pop();const [k,W2,H2]=fit($('cw'));const im=k.createImageData(n,wf.length);
+ for(let r=0;r<wf.length;r++)for(let i=0;i<n;i++){const c=heat(Math.sqrt(wf[r][i]/255)),o=(r*n+i)*4;im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255}
+ const t=document.createElement('canvas');t.width=n;t.height=wf.length;t.getContext('2d').putImageData(im,0,0);k.imageSmoothingEnabled=false;k.fillStyle='#07090d';k.fillRect(0,0,W2,H2);k.drawImage(t,x0,0,W2-x0-4*d,wf.length*H2/120)}
+
+function drawSubLive(u){if(!u||!u.on){$('subst').textContent='no CC1101';return}const [g,W,H,d]=fit($('cu'));const L=hex(u.lvl),n=L.length,x0=30*d,h=H-18*d,w=(W-x0-4*d)/(n-1);
+ g.fillStyle='#07090d';g.fillRect(0,0,W,H);g.strokeStyle='#e6825f';g.lineWidth=1.5*d;g.beginPath();for(let i=0;i<n;i++){const y=h*(1-(L[i]-10)/90);i?g.lineTo(x0+i*w,y):g.moveTo(x0,y)}g.stroke();
+ g.fillStyle='#7b8496';g.font=10*d+'px system-ui';g.textAlign='center';for(let k=0;k<=4;k++)g.fillText((u.from+(u.to-u.from)*k/4).toFixed(1),x0+(W-x0-4*d)*k/4,H-4*d);
+ $('subst').textContent=u.listen?`listening ${u.f.toFixed(3)} MHz, ${u.rssi} dBm`:`sweeping ${u.band} MHz`}
+
+async function loadLive(){const S=await (await fetch('/api/live'+q({}))).json();const al=$('al');
+ if(!S){$('lsum').innerHTML='<span class="muted">no live data: turn on "Send to server" on the device and connect it to your Wi-Fi</span>';return}
+ al.style.display=S.alert?'block':'none';al.textContent=S.alert||'';
+ $('lsum').innerHTML=kv('device',esc(S.name))+kv('board',esc(S.board))+kv('updated',S.age+'s ago')+kv('Wi-Fi nets',(S.wifi||[]).length)+kv('BLE near',S.bsum?S.bsum.now:'-')+kv('trackers',S.bsum?S.bsum.trackers:'-')+kv('GPS',S.gps&&S.gps.fix?S.gps.lat.toFixed(5)+', '+S.gps.lon.toFixed(5):'no fix')+kv('alerts',S.alerts);
+ if(S.spec)drawSpec(S);$('sigs').innerHTML=(S.sigs||[]).map(s=>`<span class="tag">${esc(s.name)}</span>`).join(' ');drawSubLive(S.sub)}
+
+function evText(e){const d=e.data||{};switch(e.kind){
+ case 'wifi':return `<b>${esc(d.ssid||'hidden')}</b> ch${d.ch} ${d.rssi} dBm ${d.sec=='OPEN'?'<span class="tag w">OPEN</span>':esc(d.sec)} <span class=muted>${esc(d.bssid)} ${esc(d.vendor)}</span>`;
+ case 'ble':return `<b>${esc(d.name||d.vendor||d.addr)}</b> ${d.kind?'<span class="tag a">'+esc(d.kind)+'</span>':''} ${d.rssi} dBm <span class=muted>${esc(d.addr)}</span>`;
+ case 'alert':return `<span class="tag w">${esc(d.a)}</span> ${esc(d.text)}`;
+ case 'sub':return `<b>${d.mhz} MHz</b> ${d.rssi} dBm · ${d.ms} ms · ${d.n} pulses · <span class="tag a">${esc(d.guess)}</span>`;
+ case 'sig':return `${esc(d.s)} ${d.lo}–${d.hi} MHz`;
+ case 'spec':return 'spectrum snapshot';
+ default:return esc(JSON.stringify(d))}}
+async function loadFeed(more){const p={limit:150,kind};const qq=$('q').value.trim();if(qq)p.q=qq;if(more===true&&feed.length)p.before=feed[feed.length-1].id;
+ const r=await (await fetch('/api/events'+q(p))).json();feed=more===true?feed.concat(r):r;
+ $('feed').innerHTML=feed.map(e=>`<div class="ev"><time>${ago(e.t)}</time><span class="tag" style="color:${KC[e.kind]}">${e.kind}</span><span>${evText(e)}</span></div>`).join('')||'<span class=muted>empty</span>'}
+function chips(){$('chips').innerHTML=['all','alert','wifi','ble','sub','sig','sys'].map(k=>`<button class="${k==kind?'on':''}" onclick="kind='${k}';chips();loadFeed()">${k}</button>`).join('')}
+
+async function loadWifi(){const r=await (await fetch('/api/nets'+q({}))).json();$('wt').innerHTML=r.map(n=>`<tr><td>${esc(n.ssid)||'<span class=muted>hidden</span>'}</td><td>${n.ch}</td><td>${n.best}</td><td>${n.sec=='OPEN'||n.sec=='WEP'?'<span class="tag w">'+n.sec+'</span>':esc(n.sec)}</td><td>${esc(n.vendor)}</td><td class=muted>${esc(n.bssid)}</td><td>${ago(n.last)}</td></tr>`).join('')}
+async function loadBle(){const r=await (await fetch('/api/ble'+q({}))).json();$('bt').innerHTML=r.map(n=>`<tr><td>${esc(n.name)||'<span class=muted>—</span>'}</td><td>${esc(n.vendor)}</td><td>${n.kind?'<span class="tag a">'+esc(n.kind)+'</span>':''}</td><td>${n.best}</td><td class=muted>${esc(n.addr)}</td><td>${ago(n.last)}</td></tr>`).join('')}
+function wave(c,p){const [g,W,H,d]=fit(c);g.fillStyle='#07090d';g.fillRect(0,0,W,H);const tot=p.reduce((a,b)=>a+Math.min(b,20000),0)||1;let x=2*d,lv=1;g.strokeStyle='#e6825f';g.lineWidth=d;g.beginPath();g.moveTo(x,H-5*d);
+ for(const t of p){const w=(W-4*d)*Math.min(t,20000)/tot,y=lv?5*d:H-5*d;g.lineTo(x,y);g.lineTo(x+w,y);x+=w;lv^=1}g.stroke()}
+async function loadSub(){const r=await (await fetch('/api/events'+q({kind:'sub',limit:60}))).json();
+ $('bursts').innerHTML=r.length?r.map((e,i)=>`<div style="margin-bottom:10px"><div>${evText(e)} <span class=muted>${ago(e.t)} ago</span></div><canvas id="w${i}" height="30"></canvas><div class="muted" style="word-break:break-all">${(e.data.p||[]).join(' ')}</div></div>`).join(''):'nothing yet';
+ r.forEach((e,i)=>wave($('w'+i),e.data.p||[]))}
+async function loadMap(){if(typeof L=='undefined'){$('map').textContent='map needs internet for Leaflet';return}
+ if(!map){map=L.map('map');L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);map.setView([0,0],2)}
+ const r=await (await fetch('/api/track'+q({}))).json();if(layer)layer.remove();layer=L.layerGroup().addTo(map);const col={wifi:'#48b6ce',ble:'#b270de',alert:'#e25640',sub:'#e6825f',sig:'#5cc480',gps:'#78c8dc'};
+ r.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:4,color:col[p.kind]||'#7b8496',weight:1,fillOpacity:.7}).bindTooltip(p.kind).addTo(layer));
+ if(r.length)map.fitBounds(r.map(p=>[p.lat,p.lon]),{maxZoom:17});setTimeout(()=>map.invalidateSize(),50)}
+function refresh(){if(tab=='live')loadLive();else if(tab=='feed')loadFeed();else if(tab=='wifi')loadWifi();else if(tab=='ble')loadBle();else if(tab=='sub')loadSub();else if(tab=='map')loadMap()}
+nav();chips();devices().then(refresh);setInterval(()=>{if(document.hidden)return;if(tab=='live')loadLive()},2500);setInterval(()=>{if(!document.hidden)devices()},15000);
+</script></body></html>

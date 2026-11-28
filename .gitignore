@@ -1,0 +1,8 @@
+sim/out/
+build/
+tools/last_build.json
+server/*.db
+__pycache__/
+*.ppm
+*_new.png
+/screens/
