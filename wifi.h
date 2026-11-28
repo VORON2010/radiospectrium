@@ -25,6 +25,7 @@ int wifiCursor = -1;                     // выбранная строка, -1 
 bool wifiDetail = false;
 
 bool webActive();
+void blePause();
 
 uint8_t secOf(int raw) {
 #if defined(BOARD_PICOW)
@@ -161,8 +162,10 @@ void serviceWifi() {
     WiFi.scanNetworks(true);
     wifiScanning = true;
 #else
-    // пассивно: ESP сам ничего не передаёт и не светится в спектре
-    if (WiFi.scanNetworks(true, true, true, 120) == WIFI_SCAN_RUNNING) wifiScanning = true;
+    // пассивно: ESP сам ничего не передаёт и не светится в спектре.
+    // Wi-Fi и BLE делят одно радио: пока ищем сети, BLE молчит, иначе пассивный скан почти ничего не слышит
+    blePause();
+    if (WiFi.scanNetworks(true, true, true, 160) == WIFI_SCAN_RUNNING) wifiScanning = true;
     else wifiLastDone = millis();
 #endif
   }

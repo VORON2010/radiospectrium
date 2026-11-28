@@ -52,6 +52,8 @@ public:
   void setMaxResults(int) {}
   void setActiveScan(bool a) { active = a; }
   bool start(uint32_t ms, bool, bool) { running = true; endAt = millis() + ms; return true; }
+  bool isScanning() { return running; }
+  bool stop() { running = false; return true; }
   void tick() {
     if (!running) return;
     if (millis() >= nextAdv) { simBleDeliver(cb, active); nextAdv = millis() + 300; }

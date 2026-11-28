@@ -133,8 +133,13 @@ void bleInit() {
   bleScan->setMaxResults(0);             // результаты не копим, всё в своей таблице
 }
 
+void blePause() {
+  if (bleScan && bleScan->isScanning()) bleScan->stop();
+  bleDone = true;
+}
+
 void serviceBleScan() {
-  if (!bleScan || !bleDone) return;
+  if (!bleScan || !bleDone || wifiScanning) return;
   bleDone = false;
   // активный скан только на своём экране: запросы видны в спектре на 2402/2426/2480
   bleActiveScan = page == P_BLE;
@@ -143,6 +148,7 @@ void serviceBleScan() {
 }
 #else
 void bleInit() {}
+void blePause() {}
 void serviceBleScan() {}
 #endif
 

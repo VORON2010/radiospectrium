@@ -315,6 +315,8 @@ void serviceSerial() {
         Serial.println(F("n/p next/prev page, o ok, b back, u/d up/down, s CSV stream (ms,h0..h125, 0..8), r reset, space pause"));
         Serial.printf("%s %s on %s, display %dx%d, nRF %d, CC1101 %d, GPS %d, heap %u\n", FW_NAME, FW_VERSION, BOARD_NAME,
                       SW, SHH, nrfOk, ccOk, gpsSeen, (unsigned)heapFree());
+        Serial.printf("wifi: %d nets now, %lu ever, %lu scans, scanning %d | ble: %d near, %lu ever\n", netCount, (unsigned long)netsEver,
+                      (unsigned long)wifiScans, wifiScanning, bleActiveCount(), (unsigned long)bleEverSeen);
         break;
     }
   }
