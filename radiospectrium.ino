@@ -44,6 +44,9 @@
 #include "games.h"
 #include "ui_main.h"
 
+// отметки запуска в порт: если плата падает, видно на каком шаге
+#define BOOTSTEP(s) do { Serial.printf("[boot] %s, heap %u\n", s, (unsigned)heapFree()); Serial.flush(); } while (0)
+
 // ================================================================= заставка
 
 int splashRow = 0;
@@ -111,24 +114,29 @@ void setup() {
   Serial.setTxBufferSize(1024);
 #endif
   Serial.begin(115200);
+  delay(50);
+  BOOTSTEP("serial");
 
   fsOk = fsBegin();
+  BOOTSTEP("fs");
   bool haveSettings = settingsLoad();
   applyPreset();
   applyTheme(cfg.theme);
+  BOOTSTEP("settings");
 
 #if defined(BOARD_RP2040)
   SPI.setRX(PIN_MISO);
   SPI.setSCK(PIN_SCK);
   SPI.setTX(PIN_MOSI);
   SPI.begin();
-#elif defined(BOARD_ESPRESSIF)
-  SPI.begin(PIN_SCK, PIN_MISO, PIN_MOSI);
 #endif
+  // на ESP32 шину поднимает tft.init() теми же пинами; отдельный SPI.begin до него вешал плату
 
+  BOOTSTEP("spi");
   dispOn = BB_DISPLAY != 0 && cfg.display;
   if (dispOn) {
     tft.init();
+    BOOTSTEP("tft");
     tft.setRotation(cfg.flip ? 1 : 3);
     SW = tft.width();
     SHH = tft.height();
@@ -155,7 +163,9 @@ void setup() {
   splashLine("display", dispOn, chartOk ? (big ? "320x240" : "160x128") : "no RAM for charts");
   splashLine("storage", fsOk, fsOk ? "LittleFS" : "no FS partition");
 
+  BOOTSTEP("splash");
   nrfOk = nrfInit();
+  BOOTSTEP("nrf");
   nrfRetryAt = millis() + 3000;
   if (cfg.useNrf) splashLine("nRF24", nrfOk, nrfOk ? (nrfPlus ? "L01+" : "L01") : "check wiring");
 #if HAS_CC1101
@@ -167,15 +177,18 @@ void setup() {
 
 #if HAS_WIFI
   netInit();
+  BOOTSTEP("wifi");
   splashLine("Wi-Fi", true, cfg.web == WEB_AP || apOn ? apName : cfg.web == WEB_STA ? cfg.staSsid : "passive");
 #endif
 #if HAS_BLE
   bleInit();
+  BOOTSTEP("ble");
   splashLine("BLE", true, "NimBLE");
 #endif
 
   petLoad();
   logInit();
+  BOOTSTEP("log");
   resetStats();
   pktReset();
   pktStartedAt = 0;
