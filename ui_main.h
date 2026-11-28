@@ -70,6 +70,7 @@ void enterPage(int p) {
     case P_STATS: drawStatsChrome(); break;
     case P_LOG: drawLogChrome(); break;
     case P_PET: drawPetChrome(); break;
+    case P_HUNT: drawHuntChrome(); break;
     case P_GAME: gameEnter(); break;
     case P_SET: drawFooter(hintFor("click:next row|2x:change", "up/dn:row|OK:change|back:menu")); break;
   }
@@ -230,6 +231,7 @@ void pageAction() {
       break;
     case P_STATS: resetStats(); flash("RESET"); break;
     case P_PET: petPickLine(); petShown[0] = 0; break;
+    case P_HUNT: { huntAuto(); huntSet(huntCh); char m[16]; snprintf(m, sizeof(m), "TARGET %d", 2400 + huntCh); flash(m); break; }
     case P_LOG:
       if (!cfg.upload) flash("UPLOAD OFF", C_AMBER);
       else { upAt = 0; upBackoff = 0; flash("SENDING"); }
@@ -246,6 +248,7 @@ bool pageScroll(int d) {
     case P_WIFI: wifiCursor = constrain(wifiCursor + d, -1, netCount - 1); if (wifiCursor < 0) wifiDetail = false; nextDraw = 0; return true;
     case P_BLE: bleCursor = max(-1, bleCursor + d); nextDraw = 0; return true;
     case P_LOG: logTop = max(0, logTop + d); nextDraw = 0; return true;
+    case P_HUNT: huntSet(huntCh - d); nextDraw = 0; return true;
     case P_SET: setSel = (setSel + d + setRowsN) % setRowsN; nextDraw = 0; return true;
     case P_PKT:
       if (pktLock && !webChannel()) { pktSetChannel((pktChan - 1 + d + 13) % 13 + 1); nextDraw = 0; return true; }
@@ -347,6 +350,7 @@ void drawTick(bool fresh, uint32_t now) {
     case P_STATS: if (now >= nextDraw) { drawStatsPage(); nextDraw = now + 1000; } break;
     case P_LOG: if (now >= nextDraw) { drawLogPage(); nextDraw = now + 700; } break;
     case P_PET: if (now >= nextDraw) { drawPetPage(); nextDraw = now + 60; } break;
+    case P_HUNT: if (now >= nextDraw) { drawHuntPage(); nextDraw = now + 150; } break;
     case P_SET: if (now >= nextDraw) { drawSetPage(); nextDraw = now + 500; } break;
   }
   drawAlertFooter();

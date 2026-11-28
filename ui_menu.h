@@ -102,6 +102,7 @@ void drawHomePet(bool full) {
 const char *tileSub(int p) {
   switch (p) {
     case P_SPEC: return "2400-2525 MHz";
+    case P_HUNT: return "find a source";
     case P_WIFI: return "passive scan";
     case P_PKT: return "802.11 frames";
     case P_BLE: return "LE devices";
@@ -164,6 +165,7 @@ void tileMetric(int i, const char *v, uint16_t col) {
 
 void petTilePreview(int px, int py, int pw, int ph);
 int gameBest();
+extern int huntCh;
 
 // маленькие графики в плитках рисуются в спрайт, он шире любой плитки
 void miniBars(int px, int py, int pw, int ph, const float *v, int n, float scale, bool heatCol, uint16_t col) {
@@ -308,6 +310,7 @@ void drawHome() {
     b[0] = 0;
     switch (p) {
       case P_SPEC: if (nrfOk) snprintf(b, sizeof(b), "%d%%", min(99, (int)(meanOf(level, 0, 83) * 100 + 0.5f))); else strcpy(b, "--"); break;
+      case P_HUNT: snprintf(b, sizeof(b), "%d", 2400 + huntCh); col = C_WARN; break;
       case P_WIFI: snprintf(b, sizeof(b), "%d", netCount); break;
       case P_PKT: snprintf(b, sizeof(b), "%u", pktHist[0][pktHistHead] + pktHist[1][pktHistHead]); break;
       case P_BLE: snprintf(b, sizeof(b), "%d", bleActiveCount()); break;

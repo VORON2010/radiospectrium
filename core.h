@@ -1,10 +1,10 @@
 // Общее состояние и мелкие расчёты, нужные всем модулям.
 #pragma once
 
-enum { P_HOME, P_SPEC, P_WIFI, P_PKT, P_BLE, P_SUB, P_GPS, P_STATS, P_PET, P_GAME, P_LOG, P_SET, P_COUNT };
-const char *const PAGE_NAMES[P_COUNT] = { "MENU", "SPECTR", "WI-FI", "PACKETS", "BLE", "SUB-GHZ", "GPS", "STATS", "PET", "GAMES", "LOG", "SETUP" };
-const char *const PAGE_TITLES[P_COUNT] = { "Menu", "Spectrum", "Wi-Fi", "Packets", "Bluetooth", "Sub-GHz", "GPS", "Stats", "Pet", "Games", "Log", "Setup" };
-const char *const PAGE_SHORT[P_COUNT] = { "Menu", "Spectrum", "Wi-Fi", "Packets", "BLE", "Sub-GHz", "GPS", "Stats", "Pet", "Games", "Log", "Setup" };
+enum { P_HOME, P_SPEC, P_HUNT, P_WIFI, P_PKT, P_BLE, P_SUB, P_GPS, P_STATS, P_PET, P_GAME, P_LOG, P_SET, P_COUNT };
+const char *const PAGE_NAMES[P_COUNT] = { "MENU", "SPECTR", "HUNT", "WI-FI", "PACKETS", "BLE", "SUB-GHZ", "GPS", "STATS", "PET", "GAMES", "LOG", "SETUP" };
+const char *const PAGE_TITLES[P_COUNT] = { "Menu", "Spectrum", "Hunt", "Wi-Fi", "Packets", "Bluetooth", "Sub-GHz", "GPS", "Stats", "Pet", "Games", "Log", "Setup" };
+const char *const PAGE_SHORT[P_COUNT] = { "Menu", "Spectrum", "Hunt", "Wi-Fi", "Packets", "BLE", "Sub-GHz", "GPS", "Stats", "Pet", "Games", "Log", "Setup" };
 
 int page = P_HOME;
 bool paused = false;
@@ -32,6 +32,7 @@ bool gpsSeen = false;                    // с GPS пришла хоть одн�
 bool pageOn(int p) {
   switch (p) {
     case P_SPEC: return cfg.useNrf;
+    case P_HUNT: return cfg.useNrf;
     case P_WIFI: return HAS_WIFI;
     case P_PKT:  return HAS_PROMISC;
     case P_BLE:  return HAS_BLE;

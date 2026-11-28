@@ -124,6 +124,7 @@ void lockIcon(int x, int y, bool open, uint16_t col, uint16_t bg) {
 const char *const ICONS[P_COUNT][9] = {
   { "####.####", "#..#.#..#", "#..#.#..#", "####.####", ".........", "####.####", "#..#.#..#", "#..#.#..#", "####.####" },
   { ".........", "...#.....", "..###....", "..###..#.", ".#####.#.", ".########", "#########", ".........", "#########" },
+  { "....#....", "..#####..", ".#..#..#.", ".#.....#.", "####.####", ".#.....#.", ".#..#..#.", "..#####..", "....#...." },
   { "..#####..", ".#.....#.", "#.......#", "..#####..", ".#.....#.", "...###...", ".........", "....#....", "........." },
   { ".........", "#########", "##.....##", "#.#...#.#", "#..#.#..#", "#...#...#", "#.......#", "#########", "........." },
   { "....#....", "....##...", "..#.#.#..", "...###...", "....#....", "...###...", "..#.#.#..", "....##...", "....#...." },
@@ -139,6 +140,7 @@ const char *const ICONS[P_COUNT][9] = {
 uint16_t pageColor(int p) {
   switch (p) {
     case P_SPEC: return C_ACCENT;
+    case P_HUNT: return C_WARN;
     case P_WIFI: return C_WIFI;
     case P_PKT: return C_PKT;
     case P_BLE: return C_BLE;
@@ -166,12 +168,12 @@ int tabsEnd = 0;
 void layoutTabs() {
   int on = 0;
   for (int i = 0; i < P_COUNT; i++) if (pageOn(i)) on++;
-  int inact = on > 7 ? 14 : 23, gap = on > 7 ? 1 : 2;
+  int inact = on > 10 ? 12 : on > 7 ? 14 : 23, gap = on > 7 ? 1 : 2;
   int x = 3;
   for (int i = 0; i < P_COUNT; i++) {
     if (!pageOn(i)) { tabX[i] = -1; tabW[i] = 0; continue; }
     tabX[i] = x;
-    tabW[i] = i == page ? 9 + 4 + strlen(PAGE_NAMES[i]) * 6 + 12 : inact;
+    tabW[i] = i == page ? 9 + 4 + strlen(PAGE_NAMES[i]) * 6 + (on > 10 ? 8 : 12) : inact;
     x += tabW[i] + gap;
   }
   tabsEnd = x;

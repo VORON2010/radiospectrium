@@ -296,6 +296,7 @@ void sHome() {
     b[0] = 0;
     switch (p) {
       case P_SPEC: if (nrfOk) snprintf(b, sizeof(b), "%d%%", (int)(meanOf(level, 0, 83) * 100)); else strcpy(b, "no nRF"); break;
+      case P_HUNT: snprintf(b, sizeof(b), "%d", 2400 + huntCh); break;
       case P_WIFI: snprintf(b, sizeof(b), "%d nets", netCount); break;
       case P_BLE: snprintf(b, sizeof(b), "%d near", bleActiveCount()); break;
       case P_SUB: strcpy(b, ccOk ? SUB_BANDS[cfg.subBand].name : "no CC"); break;
@@ -310,6 +311,7 @@ void sHome() {
 }
 
 void sPet();
+void sHunt();
 
 void drawSmall() {
   switch (page) {
@@ -323,6 +325,7 @@ void drawSmall() {
     case P_STATS: sStats(); break;
     case P_LOG: sLog(); break;
     case P_PET: sPet(); break;
+    case P_HUNT: sHunt(); break;
     case P_SET: sSet(); break;
   }
   sStatus();

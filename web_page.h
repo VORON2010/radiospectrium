@@ -115,7 +115,7 @@ input,select{width:100%;background:var(--panel2);color:var(--text);border:1px so
 )BBHTML" R"BBHTML(<script>
 const $=id=>document.getElementById(id);
 const TABS=[['live','Spectrum'],['wifi','Wi-Fi'],['ble','BLE'],['pkt','Packets'],['sub','Sub-GHz'],['gps','GPS'],['log','Journal'],['rc','Remote'],['set','Settings']];
-const PAGES=['Menu','Spectrum','Wi-Fi','Packets','Bluetooth','Sub-GHz','GPS','Stats','Pet','Games','Log','Setup'];
+const PAGES=['Menu','Spectrum','Hunt','Wi-Fi','Packets','Bluetooth','Sub-GHz','GPS','Stats','Pet','Games','Log','Setup'];
 let tab=localStorage.bbTab||'live',S=null,wf=[],sortW='r',sortB='r';
 function nav(){$('nav').innerHTML=TABS.filter(t=>avail(t[0])).map(t=>`<button class="${t[0]==tab?'on':''}" onclick="show('${t[0]}')">${t[1]}</button>`).join('');
  document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id=='s-'+tab));}

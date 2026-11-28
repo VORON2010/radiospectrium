@@ -299,6 +299,9 @@ int main(int argc, char **argv) {
   savePpm("01_menu");
   go(P_SPEC); runFor(1.0f);
   savePpm("02_spectrum");
+  runFor(20.0f);                          // камера на 2511 включается на 12-й секунде из 30
+  go(P_HUNT); pushEv(EV_OK); runFor(6.0f);
+  savePpm("21_hunt");
   go(P_WIFI); runFor(4.0f);
   savePpm("03_wifi");
   if (!small) {

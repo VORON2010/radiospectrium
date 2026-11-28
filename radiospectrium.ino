@@ -38,6 +38,7 @@
 #include "ui_sub.h"
 #include "ui_menu.h"
 #include "ui_small.h"
+#include "hunt.h"
 #include "ui_pet.h"
 #include "wizard.h"
 #include "games.h"
@@ -206,8 +207,11 @@ void loop() {
   }
 
   bool fresh = false;
-  // на SUB-GHZ nRF отдыхает: так развёртка CC1101 идёт быстрее
-  if (!paused && nrfOk && !(page == P_SUB && ccOk) && page != P_GAME) {
+  static uint32_t huntFullAt = 0;
+  if (!paused && nrfOk && page == P_HUNT && millis() - huntFullAt < 2000) {
+    huntSweep();                         // на HUNT — часто и только вокруг цели, раз в 2 с полный проход
+  } else if (!paused && nrfOk && !(page == P_SUB && ccOk) && page != P_GAME) {
+    huntFullAt = millis();
     for (int s = 0; s < SWEEPS; s++) sweepOnce();
     processFrame();
     fpsFrames++;
@@ -222,7 +226,7 @@ void loop() {
     fpsFrames = 0;
     fpsAt = now;
   }
-  if (nrfOk && now >= nextAnalyze) { analyzeSpectrum(); nextAnalyze = now + 400; }
+  if (nrfOk && now >= nextAnalyze) { analyzeSpectrum(); huntTrackSteady(); nextAnalyze = now + 400; }
   if (HAS_BLE && now >= nextBleAn) { analyzeBle(); nextBleAn = now + 1000; }
   if (now >= nextSnap) { spectrumSnapshot(); nextSnap = now + 60000; }
   if (cfg.pet) petTick();
